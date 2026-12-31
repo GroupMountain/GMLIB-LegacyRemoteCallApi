@@ -1002,13 +1002,16 @@ void Export_Compatibility_API() {
            std::vector<std::string> ingredients,
            ItemStack*               result) -> void {
             if (!GMLevel::getInstance().has_value()) return;
-            std::vector<Recipes::Type> types;
+            // 26.60 ItemDescriptor is no longer copyable, so fill Recipes::Type in place.
+            std::vector<Recipes::Type> types(ingredients.size());
             char                       rt = 'A';
-            for (auto& ing : ingredients) {
-                RecipeIngredient ingredient;
-                static_cast<ItemDescriptor&>(ingredient) = ItemDescriptor(ing, 0);
+            for (size_t i = 0; i < ingredients.size(); ++i) {
+                auto& ingredient = types[i].mIngredient.get();
+                static_cast<ItemDescriptor&>(ingredient) = ItemDescriptor(ingredients[i], 0);
                 ingredient.mStackSize                    = 1;
-                types.push_back(Recipes::Type{(Item*)ingredient.getItem(), ingredient.getBlock(), ingredient, rt++});
+                types[i].mItem                           = (Item*)ingredient.getItem();
+                types[i].mBlock                          = ingredient.getBlock();
+                types[i].mC                              = rt++;
             }
             auto tmp     = RecipeUnlockingRequirement();
             tmp.mContext = RecipeUnlockingRequirement::UnlockingContext::AlwaysUnlocked;
